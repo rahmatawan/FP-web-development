@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Hub Jasa & UMKM - Beranda</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans">
+
+    <nav class="bg-white shadow-sm py-4 px-6 flex justify-between items-center">
+        <h1 class="font-bold text-xl text-blue-600">HubJasa<span class="text-gray-700">.id</span></h1>
+        <div>
+            <a href="login.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Masuk / Daftar (Mitra Tukang)</a>
+        </div>
+    </nav>
+
+    <header class="max-w-4xl mx-auto text-center py-16 px-4">
+        <h2 class="text-4xl font-extrabold text-gray-900 mb-4">Temukan Tukang & Jasa Terpercaya di Sekitarmu</h2>
+        <p class="text-gray-600 mb-8">Solusi cepat dan aman untuk segala kebutuhan perbaikan rumah dan UMKM lokal.</p>
+        
+        <div class="bg-blue-50 border border-blue-100 rounded-xl p-6 inline-block shadow-sm">
+            <p class="text-sm text-blue-800 font-medium">Total Mitra Tukang Aktif Saat Ini:</p>
+            <p id="stats-count" class="text-3xl font-bold text-blue-600 mt-1">Memuat...</p>
+        </div>
+    </header>
+
+    <section class="max-w-4xl mx-auto px-4 pb-16">
+        <h3 class="text-xl font-bold text-gray-800 mb-6 text-center">Pilih Kategori Jasa</h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <button onclick="pilihKategori('Listrik')" class="bg-white p-6 rounded-xl shadow-sm hover:shadow-md border border-gray-100 text-center transition group">
+                <div class="text-3xl mb-2">⚡</div>
+                <h4 class="font-semibold text-gray-700 group-hover:text-blue-600">Teknisi Listrik</h4>
+            </button>
+            <button onclick="pilihKategori('Ledeng')" class="bg-white p-6 rounded-xl shadow-sm hover:shadow-md border border-gray-100 text-center transition group">
+                <div class="text-3xl mb-2">🔧</div>
+                <h4 class="font-semibold text-gray-700 group-hover:text-blue-600">Ledeng & Air</h4>
+            </button>
+            <button onclick="pilihKategori('Bangunan')" class="bg-white p-6 rounded-xl shadow-sm hover:shadow-md border border-gray-100 text-center transition group">
+                <div class="text-3xl mb-2">🧱</div>
+                <h4 class="font-semibold text-gray-700 group-hover:text-blue-600">Bangunan</h4>
+            </button>
+            <button onclick="pilihKategori('Elektronik')" class="bg-white p-6 rounded-xl shadow-sm hover:shadow-md border border-gray-100 text-center transition group">
+                <div class="text-3xl mb-2">📺</div>
+                <h4 class="font-semibold text-gray-700 group-hover:text-blue-600">Servis Elektronik</h4>
+            </button>
+        </div>
+    </section>
+
+    <script>
+        // Fungsi untuk mengambil jumlah mitra dari Server Node.js
+        async function fetchStatistik() {
+            const statsEl = document.getElementById('stats-count');
+            
+            try {
+                console.log("🔄 Mencoba menghubungi server di http://localhost:3000...");
+                
+                // Memanggil API Backend
+                const response = await fetch('http://localhost:3000/api/jasa/count');
+                
+                // Jika server menjawab tapi ada error dari server
+                if (!response.ok) {
+                    throw new Error(`Error Status: ${response.status}`);
+                }
+                
+                // Ubah respon server (JSON) menjadi angka
+                const result = await response.json();
+                
+                // Tampilkan angkanya di layar!
+                statsEl.innerText = `${result.total} Mitra`;
+                statsEl.className = "text-3xl font-bold text-blue-600 mt-1";
+                console.log("✅ Berhasil terhubung ke server:", result);
+
+            } catch (error) {
+                // JIKA GAGAL KONEKSI, TAMPILKAN ALASANNYA DI LAYAR
+                console.error("❌ Gagal koneksi ke backend:", error);
+                
+                statsEl.innerText = "Gagal (Server Node.js Mati / Belum Nyala!)";
+                statsEl.className = "text-base font-bold text-red-500 mt-1";
+            }
+        }
+
+        // 2. Aksi Warga: Klik Kategori -> Pindah ke HALAMAN 3
+        function pilihKategori(kategori) {
+            window.location.href = `dashboard.html?kategori=${kategori}`;
+        }
+
+        // Jalankan fungsi saat halaman dibuka
+        fetchStatistik();
+    </script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Hub Jasa - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <nav class="bg-white shadow-sm py-4 px-6 flex justify-between items-center">
+        <h1 class="font-bold text-xl text-blue-600"><a href="index.html">HubJasa.id</a></h1>
+        <div class="flex items-center gap-4">
+            <span id="user-info" class="text-sm text-gray-600 font-medium"></span>
+            <button onclick="logout()" class="text-sm bg-red-50 text-red-600 hover:bg-red-100 px-3 py-1.5 rounded-lg transition">Keluar</button>
+        </div>
+    </nav>
+
+    <main class="max-w-5xl mx-auto p-6">
+        <section id="view-warga" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Direktori Mitra Tukang</h2>
+                <span id="filter-badge" class="hidden bg-blue-100 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full"></span>
+            </div>
+            
+            <div id="grid-tukang" class="grid md:grid-cols-3 gap-6">
+                </div>
+        </section>
+
+        <section id="view-tukang" class="hidden">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 max-w-lg mx-auto text-center">
+                <div class="w-20 h-20 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">🛠️</div>
+                <h2 class="text-2xl font-bold text-gray-800">Panel Manajemen Mitra</h2>
+                <p class="text-gray-500 text-sm mt-1 mb-6">Kelola informasi jasa dan profil keahlian Anda agar mudah ditemukan warga.</p>
+                
+                <div id="status-profil" class="bg-gray-50 p-4 rounded-xl text-left mb-6 border">
+                    </div>
+
+                <a href="daftar-jasa.html" class="inline-block w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-xl transition shadow-md">
+                    📝 Daftar / Edit Profil Jasa
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // 1. Validasi Awal: Cek Token Sesi dari LocalStorage
+        const session = JSON.parse(localStorage.getItem('user_session'));
+        
+        // Jika tidak ada sesi, anggap sebagai Publik
+        const role = session ? session.role : "warga"; 
+
+        if (session) {
+            document.getElementById('user-info').innerText = `Halo, ${session.username} (${session.role.toUpperCase()})`;
+        } else {
+            document.getElementById('user-info').innerText = "Mode: Tamu / Publik";
+        }
+
+        // 2. Percabangan Tampilan & Data DB Sesuai Flowchart
+        if (role === "tukang") {
+            // --- JIKA TUKANG ---
+            document.getElementById('view-tukang').classList.remove('hidden');
+            loadProfilTukang(session.user_id);
+        } else {
+            // --- JIKA WARGA / PUBLIK ---
+            document.getElementById('view-warga').classList.remove('hidden');
+            loadDaftarTukang();
+        }
+
+        // Fungsi Load Data Tukang Sendiri (Untuk Role Tukang)
+        async function loadProfilTukang(userId) {
+            const statusContainer = document.getElementById('status-profil');
+            statusContainer.innerHTML = "<p class='text-gray-400 text-sm'>Memuat status profil...</p>";
+
+            try {
+                // Ambil data seluruh jasa dari server, lalu cari yang miliknya sendiri
+                const response = await fetch('http://localhost:3000/api/jasa');
+                const result = await response.json();
+                const profil = (result.data || []).find(item => item.user_id === userId);
+
+                if (profil) {
+                    statusContainer.innerHTML = `
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="bg-green-100 text-green-800 text-xs px-2.5 py-0.5 rounded-full font-bold">Status: Aktif</span>
+                        </div>
+                        <p class="font-bold text-gray-800 text-lg">${profil.nama}</p>
+                        <p class="text-sm text-gray-600">Keahlian: <b>${profil.keahlian}</b> | Area: ${profil.area}</p>
+                    `;
+                } else {
+                    statusContainer.innerHTML = `
+                        <p class="text-amber-600 font-medium text-sm">⚠️ Anda belum mendaftarkan detail jasa Anda. Klik tombol di bawah untuk mendaftar!</p>
+                    `;
+                }
+            } catch (error) {
+                statusContainer.innerHTML = `<p class="text-red-500 text-sm font-bold">Gagal memuat status dari server Node.js!</p>`;
+            }
+        }
+
+        // Fungsi Load Daftar Tukang (Untuk Role Warga / Publik) - TERHUBUNG KE BACKEND
+        async function loadDaftarTukang() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const filterKategori = urlParams.get('kategori');
+
+            const grid = document.getElementById('grid-tukang');
+            grid.innerHTML = "<p class='text-gray-400 col-span-3 text-center py-8'>Memuat data dari server...</p>";
+
+            try {
+                let url = 'http://localhost:3000/api/jasa';
+                if (filterKategori) {
+                    url += `?kategori=${filterKategori}`;
+                    const badge = document.getElementById('filter-badge');
+                    badge.innerText = `Filter: ${filterKategori}`;
+                    badge.classList.remove('hidden');
+                }
+
+                const response = await fetch(url);
+                const result = await response.json();
+                const dataTampilkan = result.data || [];
+
+                grid.innerHTML = "";
+
+                if (dataTampilkan.length === 0) {
+                    grid.innerHTML = `<p class="text-gray-500 col-span-3 text-center py-8">Belum ada mitra tukang untuk kategori ini.</p>`;
+                    return;
+                }
+
+                dataTampilkan.forEach(item => {
+                    grid.innerHTML += `
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex flex-col justify-between hover:shadow-md transition">
+                            <div>
+                                <div class="flex items-center gap-3 mb-3">
+                                    <img src="${item.foto}" alt="${item.nama}" class="w-12 h-12 rounded-full object-cover">
+                                    <div>
+                                        <h3 class="font-bold text-gray-800">${item.nama}</h3>
+                                        <span class="bg-blue-50 text-blue-600 text-xs px-2 py-0.5 rounded font-medium">${item.keahlian}</span>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-gray-500 mb-4">📍 Area Kerja: ${item.area}</p>
+                            </div>
+                            <a href="detail-jasa.html?id=${item.id}" class="w-full bg-gray-50 hover:bg-blue-600 hover:text-white text-gray-700 text-center text-sm font-medium py-2 rounded-lg transition border border-gray-200 block">
+                                Lihat Detail & Hubungi
+                            </a>
+                        </div>
+                    `;
+                });
+            } catch (error) {
+                grid.innerHTML = `<p class="text-red-500 col-span-3 text-center py-8 font-bold">Gagal mengambil data dari server Node.js!</p>`;
+            }
+        }
+
+        // Fungsi Logout
+        function logout() {
+            localStorage.removeItem('user_session');
+            window.location.href = "login.html";
+        }
+    </script>
+</body>
+</html>

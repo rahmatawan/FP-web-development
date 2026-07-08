@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Hub Jasa - Daftar/Edit Jasa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen py-8 px-4">
+
+    <div class="max-w-lg mx-auto bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-gray-800">Form Profil Jasa</h2>
+            <a href="dashboard.html" class="text-sm text-gray-500 hover:text-gray-800">✕ Batal</a>
+        </div>
+
+        <div id="alert-sukses" class="hidden bg-green-100 border border-green-400 text-green-800 px-4 py-3 rounded-lg text-sm mb-6">
+            <strong>Sukses!</strong> Data jasa Anda berhasil disimpan ke Server! Mengalihkan ke Dashboard...
+        </div>
+
+        <div id="alert-error" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg text-sm mb-6 font-medium">
+            <span id="error-msg">Gagal menyimpan data!</span>
+        </div>
+
+        <form id="formJasa" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Nama Lengkap / Nama Usaha</label>
+                <input type="text" id="nama" required placeholder="Contoh: Budi Santoso" class="mt-1 w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Keahlian Utama</label>
+                <select id="keahlian" required class="mt-1 w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                    <option value="Listrik">Teknisi Listrik</option>
+                    <option value="Ledeng">Ledeng & Air</option>
+                    <option value="Bangunan">Bangunan & Konstruksi</option>
+                    <option value="Elektronik">Servis Elektronik</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Nomor WhatsApp Aktif</label>
+                <input type="number" id="no_wa" required placeholder="Contoh: 6281234567890 (Gunakan 62)" class="mt-1 w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                <span class="text-xs text-gray-400">Pastikan diawali kode negara 62 tanpa spasi/simbol.</span>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Area Kerja / Domisili</label>
+                <input type="text" id="area" required placeholder="Contoh: Sleman, DI Yogyakarta" class="mt-1 w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+
+            <div class="pt-4">
+                <button type="submit" id="btn-simpan" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-lg transition shadow">Simpan Data Jasa</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // 1. Cek Sesi Login
+        const session = JSON.parse(localStorage.getItem('user_session'));
+        
+        if (!session || session.role !== "tukang") {
+            alert("Akses Ditolak! Halaman ini khusus untuk Mitra Tukang.");
+            window.location.href = "login.html";
+        }
+
+        // 2. Load Data Eksisting (Jika user sedang Edit Data, isikan otomatis)
+        async function loadDataLama() {
+            try {
+                const res = await fetch('http://localhost:3000/api/jasa');
+                const result = await res.json();
+                const profil = (result.data || []).find(item => item.user_id === session.user_id);
+
+                if (profil) {
+                    document.getElementById('nama').value = profil.nama || "";
+                    document.getElementById('keahlian').value = profil.keahlian || "Listrik";
+                    document.getElementById('no_wa').value = profil.no_wa || "";
+                    document.getElementById('area').value = profil.area || "";
+                }
+            } catch (err) {
+                console.log("Belum ada data sebelumnya atau server mati.");
+            }
+        }
+        loadDataLama();
+
+        // 3. Proses Simpan Data (POST ke Server Backend)
+        document.getElementById('formJasa').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const btnSimpan = document.getElementById('btn-simpan');
+            const alertSukses = document.getElementById('alert-sukses');
+            const alertError = document.getElementById('alert-error');
+
+            alertSukses.classList.add('hidden');
+            alertError.classList.add('hidden');
+            
+            // Ubah teks tombol saat memproses
+            btnSimpan.innerText = "⏳ Menyimpan ke Server...";
+            btnSimpan.disabled = true;
+
+            const payload = {
+                user_id: session.user_id,
+                nama: document.getElementById('nama').value.trim(),
+                keahlian: document.getElementById('keahlian').value,
+                no_wa: document.getElementById('no_wa').value.trim(),
+                area: document.getElementById('area').value.trim(),
+                foto: `https://cdn-icons-png.flaticon.com/512/8847/8847419.png`
+            };
+
+            try {
+                console.log("📤 Mengirim data ke server Node.js:", payload);
+
+                // Kirim request ke Backend Node.js
+                const response = await fetch('http://localhost:3000/api/jasa', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    console.log("✅ Sukses disimpan di server:", result);
+                    alertSukses.classList.remove('hidden');
+                    
+                    setTimeout(() => {
+                        window.location.href = "dashboard.html";
+                    }, 1500);
+                } else {
+                    throw new Error(result.message || "Gagal menyimpan di server");
+                }
+            } catch (error) {
+                console.error("❌ Error Simpan:", error);
+                
+                document.getElementById('error-msg').innerText = "Gagal Simpan! Pastikan Server Node.js (node server.js) sedang menyala di terminal!";
+                alertError.classList.remove('hidden');
+            } finally {
+                btnSimpan.innerText = "Simpan Data Jasa";
+                btnSimpan.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

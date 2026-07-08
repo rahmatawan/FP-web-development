@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Hub Jasa - Login & Register</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="bg-white p-8 rounded-2xl shadow-md max-w-md w-full border border-gray-100">
+        <div class="flex border-b mb-6 text-center font-medium">
+            <button id="tab-login" onclick="switchTab('login')" class="w-1/2 pb-3 border-b-2 border-blue-600 text-blue-600">Masuk</button>
+            <button id="tab-register" onclick="switchTab('register')" class="w-1/2 pb-3 border-b-2 border-transparent text-gray-400 hover:text-gray-600">Daftar Akun</button>
+        </div>
+
+        <div id="alert-error" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg text-sm mb-4">
+            <span id="error-msg">Kredensial Salah!</span>
+        </div>
+
+        <div id="alert-success" class="hidden bg-green-100 border border-green-400 text-green-800 px-4 py-3 rounded-lg text-sm mb-4">
+            <strong>Berhasil!</strong> Akun dibuat. Silakan login.
+        </div>
+
+        <form id="loginForm" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Username</label>
+                <input type="text" id="login-username" required placeholder="Contoh: budi_tukang" class="mt-1 w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Password</label>
+                <input type="password" id="login-password" required placeholder="••••••••" class="mt-1 w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            
+            <div class="pt-2">
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition shadow-sm">Masuk Sekarang</button>
+            </div>
+        </form>
+
+        <form id="registerForm" class="space-y-4 hidden">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Buat Username Baru</label>
+                <input type="text" id="reg-username" required placeholder="Tanpa spasi, misal: andi_warga" class="mt-1 w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Pilih Peran Akun (Role)</label>
+                <select id="reg-role" class="mt-1 w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white font-medium text-gray-700">
+                    <option value="warga">🧑‍🤝‍🧑 Warga (Mencari Jasa)</option>
+                    <option value="tukang">🛠️ Mitra Tukang (Menawarkan Jasa)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Buat Password</label>
+                <input type="password" id="reg-password" required placeholder="Minimal 3 karakter" class="mt-1 w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            
+            <div class="pt-2">
+                <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2.5 rounded-lg transition shadow-sm">Daftar Akun Baru</button>
+            </div>
+        </form>
+
+        <div class="mt-6 p-4 bg-gray-50 rounded-lg text-xs text-gray-600 border">
+            <p class="font-bold mb-1">💡 Info Database Akun Serta Testing:</p>
+            <p>• Akun Default Warga: <code>warga</code> | pass: <code>123</code></p>
+            <p>• Akun Default Tukang: <code>tukang</code> | pass: <code>123</code></p>
+            <p class="text-blue-600 font-semibold mt-1">✨ Atau klik "Daftar Akun" di atas untuk menambah akun secara langsung!</p>
+        </div>
+    </div>
+
+    <script>
+        // 1. Inisialisasi Database User di LocalStorage (Jika belum ada)
+        if (!localStorage.getItem('db_users')) {
+            const defaultUsers = [
+                { id: 201, username: "warga", password: "123", role: "warga" },
+                { id: 101, username: "tukang", password: "123", role: "tukang" }
+            ];
+            localStorage.setItem('db_users', JSON.stringify(defaultUsers));
+        }
+
+        // Fungsi Ganti Tab (Login <-> Register)
+        function switchTab(tab) {
+            const tabLogin = document.getElementById('tab-login');
+            const tabRegister = document.getElementById('tab-register');
+            const formLogin = document.getElementById('loginForm');
+            const formRegister = document.getElementById('registerForm');
+            
+            document.getElementById('alert-error').classList.add('hidden');
+            document.getElementById('alert-success').classList.add('hidden');
+
+            if (tab === 'login') {
+                tabLogin.className = "w-1/2 pb-3 border-b-2 border-blue-600 text-blue-600 font-medium";
+                tabRegister.className = "w-1/2 pb-3 border-b-2 border-transparent text-gray-400 hover:text-gray-600 font-medium";
+                formLogin.classList.remove('hidden');
+                formRegister.classList.add('hidden');
+            } else {
+                tabRegister.className = "w-1/2 pb-3 border-b-2 border-green-600 text-green-600 font-medium";
+                tabLogin.className = "w-1/2 pb-3 border-b-2 border-transparent text-gray-400 hover:text-gray-600 font-medium";
+                formRegister.classList.remove('hidden');
+                formLogin.classList.add('hidden');
+            }
+        }
+
+        // 2. LOGIKA DAFTAR AKUN BARU (MENGGUNAKAN API BACKEND)
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('reg-username').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const role = document.getElementById('reg-role').value;
+            const alertError = document.getElementById('alert-error');
+            const alertSuccess = document.getElementById('alert-success');
+
+            alertError.classList.add('hidden');
+            alertSuccess.classList.add('hidden');
+
+        try {
+            // Kirim data akun baru ke Server Backend (API Register)
+            const response = await fetch('http://localhost:3000/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    username: username, 
+                    password: password, 
+                    role: role 
+                })
+            });
+
+            const result = await response.json();
+
+            // Jika server menjawab sukses (Akun berhasil disimpan di server)
+            if (response.ok) {
+                alertSuccess.classList.remove('hidden');
+                document.getElementById('registerForm').reset();
+            
+                // Otomatis pindah ke tab Login & isikan username yang baru dibuat
+                setTimeout(() => {
+                    switchTab('login');
+                    document.getElementById('login-username').value = username;
+                }, 1500);
+            } else {
+                // Jika username sudah terpakai di server
+                throw new Error(result.message);
+            }
+            } catch (err) {
+                document.getElementById('error-msg').innerText = "Gagal Daftar! " + (err.message || "Pastikan server backend (node server.js) sudah menyala.");
+                alertError.classList.remove('hidden');
+            }
+        });
+        // 3. LOGIKA MASUK / LOGIN (MENGGUNAKAN API BACKEND)
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            const alertError = document.getElementById('alert-error');
+
+            alertError.classList.add('hidden');
+
+            try {
+                // Kirim request POST ke endpoint backend
+                const response = await fetch('http://localhost:3000/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: username, password: password })
+                });
+
+                const result = await response.json();
+
+                // Jika login sukses dari server (Status 200 OK)
+                if (response.ok) {
+                    const sessionData = {
+                        token: result.token,
+                        username: result.user.username,
+                        role: result.user.role,
+                        user_id: result.user.id
+                    };
+                    localStorage.setItem('user_session', JSON.stringify(sessionData));
+            
+                    // Pindah ke Dashboard
+                    window.location.href = "dashboard.html";
+                } else {
+                    // Jika salah password / username tidak ada
+                    throw new Error(result.message);
+                }
+            } catch (err) {
+                document.getElementById('error-msg').innerText = "Kredensial Salah! " + (err.message || "Gagal terhubung ke server.");
+                alertError.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

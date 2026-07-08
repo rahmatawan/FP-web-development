@@ -48,7 +48,6 @@
     </section>
 
     <script>
-        // Fungsi untuk mengambil jumlah mitra dari Server Node.js
         async function fetchStatistik() {
             const statsEl = document.getElementById('stats-count');
             
@@ -57,22 +56,18 @@
                 
                 // Memanggil API Backend
                 const response = await fetch('http://localhost:3000/api/jasa/count');
-                
-                // Jika server menjawab tapi ada error dari server
+            
                 if (!response.ok) {
                     throw new Error(`Error Status: ${response.status}`);
                 }
                 
                 // Ubah respon server (JSON) menjadi angka
                 const result = await response.json();
-                
-                // Tampilkan angkanya di layar!
                 statsEl.innerText = `${result.total} Mitra`;
                 statsEl.className = "text-3xl font-bold text-blue-600 mt-1";
                 console.log("✅ Berhasil terhubung ke server:", result);
 
             } catch (error) {
-                // JIKA GAGAL KONEKSI, TAMPILKAN ALASANNYA DI LAYAR
                 console.error("❌ Gagal koneksi ke backend:", error);
                 
                 statsEl.innerText = "Gagal (Server Node.js Mati / Belum Nyala!)";
@@ -80,12 +75,11 @@
             }
         }
 
-        // 2. Aksi Warga: Klik Kategori -> Pindah ke HALAMAN 3
+        // 2. Klik Kategori -> Pindah ke HALAMAN 3
         function pilihKategori(kategori) {
             window.location.href = `dashboard.html?kategori=${kategori}`;
         }
 
-        // Jalankan fungsi saat halaman dibuka
         fetchStatistik();
     </script>
 </body>
